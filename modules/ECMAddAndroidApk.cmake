@@ -93,6 +93,10 @@ function (ecm_add_android_apk TARGET)
         return()
     endif()
 
+    # From CMake 4.0 on, symbols of executables (e.g. `main()`) won't be exported unless set ENABLE_EXPORTS.
+    # see also https://cmake.org/cmake/help/latest/policy/CMP0063.html
+    set_target_properties(${TARGET} PROPERTIES ENABLE_EXPORTS TRUE)
+
     # F-Droid assumes that APKs of different versions have different filenames;
     # therefore, on CI we add the CI_PIPELINE_CREATED_AT timestamp to the APK filename
     set(APK_NAME_TIMESTAMP "")
