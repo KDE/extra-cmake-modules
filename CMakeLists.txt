@@ -11,7 +11,7 @@ cmake_minimum_required(VERSION 3.30)
 # Preliminary setup
 #
 
-set(VERSION "6.33.0") # handled by release scripts
+set(VERSION "6.34.0") # handled by release scripts
 
 project(ECM
     VERSION "${VERSION}"
