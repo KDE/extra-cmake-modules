@@ -15,23 +15,29 @@ if (QT_MAJOR_VERSION EQUAL "6")
     include(${ECM_MODULE_DIR}/ECMQmlModule.cmake)
     # Get the qmldir file
     _ecm_qmlmodule_uri_to_path(MODULEDIR "@MODULE_NAME@" "@VERSION@")
-    set(KDE_QMLDIR "${KDE_INSTALL_FULL_QMLDIR}/${MODULEDIR}")
+
+    set(search_paths "${CMAKE_INSTALL_PREFIX}/${KDE_INSTALL_QMLDIR}/${MODULEDIR}")
+    foreach(prefix_path ${CMAKE_PREFIX_PATH})
+        list(APPEND search_paths "${prefix_path}/${KDE_INSTALL_QMLDIR}/${MODULEDIR}")
+    endforeach()
+
     find_file(QMLDIR_FILE qmldir ${KDE_QMLDIR} NO_CACHE)
     if (NOT QMLDIR_FILE)
-        find_file(QMLDIR_FILE qmldir PATHS ENV QML_IMPORT_PATH ENV QML2_IMPORT_PATH PATH_SUFFIXES "${MODULEDIR}" NO_CACHE)
+        find_file(QMLDIR_FILE qmldir PATHS search_paths NO_CACHE)
     endif()
     if (NOT QMLDIR_FILE) # Check the install destination, the QT_PLUGIN_PATH might not be set up correctly at this point
         # Check the Qt installation
         ecm_query_qt(qt_qml_dir QT_INSTALL_QML)
         set(QMLDIR_FILE "${qt_qml_dir}/${MODULEDIR}/qmldir")
         if (NOT EXISTS "${QMLDIR_FILE}")
-            message(WARNING "qmldir not found in ${KDE_QMLDIR} or ${QMLDIR_FILE}")
+            message(WARNING "qmldir not found in ${search_paths} or ${QMLDIR_FILE}")
             set(MODULE_NOTFOUND TRUE)
         endif()
     endif()
 
     if (NOT MODULE_NOTFOUND AND NOT "@VERSION@" STREQUAL "") # Check if we even need to check the version
-        find_file(VERSION_FILE kde-qmlmodule.version ${KDE_QMLDIR} NO_CACHE)
+        cmake_path(GET QMLDIR_FILE PARENT_PATH QMLDIR_DIR)
+        find_file(VERSION_FILE kde-qmlmodule.version ${QMLDIR_DIR} NO_CACHE)
         if (VERSION_FILE)
             file(READ "${VERSION_FILE}" FILE_CONTENTS)
             if ("${FILE_CONTENTS}" MATCHES "([0-9]+(\\.[0-9]+)*)")
