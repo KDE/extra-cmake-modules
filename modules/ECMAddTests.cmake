@@ -21,6 +21,7 @@ Convenience functions for adding tests.
       [TARGET_NAMES_VAR <target_names_var>]
       [TEST_NAMES_VAR <test_names_var>]
       [WORKING_DIRECTORY <dir>] #  Since 5.111
+      [LINK_KEYWORD_SIGNATURE] # Since 6.34
   )
 
 A convenience function for adding multiple tests, each consisting of a
@@ -62,6 +63,10 @@ in which to execute the test. By default the test will be run in
 ``${CMAKE_CURRENT_BINARY_DIR}``. The working directory can be specified using
 generator expressions. Since 5.111.
 
+ecm_add_tests calls ``target_link_libraries`` internally. By default it will use the plain
+signature for this. By setting ``LINK_KEYWORD_SIGNATURE`` the keyword signature
+will be used with ``PRIVATE``. Since 6.34.
+
 ::
 
   ecm_add_test(
@@ -75,6 +80,7 @@ generator expressions. Since 5.111.
       [TARGET_NAME_VAR <target_name_var>]
       [TEST_NAME_VAR <test_name_var>]
       [WORKING_DIRECTORY <dir>] #  Since 5.111
+      [LINK_KEYWORD_SIGNATURE] # Since 6.34
   )
 
 This is a single-test form of ``ecm_add_tests`` that allows multiple source files
@@ -97,6 +103,10 @@ whole, for example, using ``set_target_properties()`` or  ``set_tests_properties
 in which to execute the test. By default the test will be run in
 ``${CMAKE_CURRENT_BINARY_DIR}``. The working directory can be specified using
 generator expressions. Since 5.111.
+
+ecm_add_test calls ``target_link_libraries`` internally. By default it will use the plain
+signature for this. By setting ``LINK_KEYWORD_SIGNATURE`` the keyword signature
+will be used with ``PRIVATE``. Since 6.34.
 
 ::
 
@@ -348,7 +358,7 @@ function(ecm_test_get_name_prefix _name_prefix_varname)
 endfunction()
 
 function(ecm_add_test)
-  set(options GUI NO_NAME_PREFIX)
+  set(options GUI NO_NAME_PREFIX LINK_KEYWORD_SIGNATURE)
   set(oneValueArgs TEST_NAME NAME_PREFIX TARGET_NAME_VAR TEST_NAME_VAR WORKING_DIRECTORY)
   set(multiValueArgs COMPILE_DEFINITIONS ENVIRONMENT LINK_LIBRARIES)
   cmake_parse_arguments(ARG "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
@@ -387,7 +397,11 @@ function(ecm_add_test)
       list(APPEND test_args WORKING_DIRECTORY ${ARG_WORKING_DIRECTORY})
   endif()
   add_test(NAME ${_testname} COMMAND ${_targetname} ${test_args})
-  target_link_libraries(${_targetname} ${ARG_LINK_LIBRARIES})
+  if(ARG_LINK_KEYWORD_SIGNATURE)
+    target_link_libraries(${_targetname} PRIVATE ${ARG_LINK_LIBRARIES})
+  else()
+    target_link_libraries(${_targetname} ${ARG_LINK_LIBRARIES})
+  endif()
   target_compile_definitions(${_targetname} PRIVATE -DQT_FORCE_ASSERTS ${ARG_COMPILE_DEFINITIONS})
   ecm_mark_as_test(${_targetname})
   if (CMAKE_LIBRARY_OUTPUT_DIRECTORY)
@@ -416,7 +430,7 @@ function(ecm_add_test)
 endfunction()
 
 function(ecm_add_tests)
-  set(options GUI NO_NAME_PREFIX)
+  set(options GUI NO_NAME_PREFIX LINK_KEYWORD_SIGNATURE)
   set(oneValueArgs NAME_PREFIX TARGET_NAMES_VAR TEST_NAMES_VAR WORKING_DIRECTORY)
   set(multiValueArgs COMPILE_DEFINITIONS ENVIRONMENT LINK_LIBRARIES)
   cmake_parse_arguments(ARG "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
@@ -438,6 +452,9 @@ function(ecm_add_tests)
   set(test_args)
   if(DEFINED ARG_WORKING_DIRECTORY)
       list(APPEND test_args WORKING_DIRECTORY ${ARG_WORKING_DIRECTORY})
+  endif()
+  if(ARG_LINK_KEYWORD_SIGNATURE)
+    list(APPEND test_args LINK_KEYWORD_SIGNATURE)
   endif()
   set(test_names)
   set(target_names)
