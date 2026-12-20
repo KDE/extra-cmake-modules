@@ -156,6 +156,10 @@ add_test_macro(ECMAddAppIconTest
     ${CMAKE_COMMAND} -P "${CMAKE_CURRENT_BINARY_DIR}/ECMAddAppIconTest/check_files.cmake"
 )
 
+add_test_macro(ECMEmbedInfoPlistTest
+    ${CMAKE_COMMAND} -P "${CMAKE_CURRENT_BINARY_DIR}/ECMEmbedInfoPlistTest/check.cmake"
+)
+
 set(ECMInstallIconsTest_EXTRA_OPTIONS
     --build-target install
     --build-options

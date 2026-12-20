@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 Till Adam <adam@kde.org>
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
+# APPLE is not defined in script mode, so the platform is baked in at generate time
+if(NOT "$<PLATFORM_ID:Darwin>")
+    return()
+endif()
+
+function(check target_file expected)
+    if(target_file MATCHES "\\.app/")
+        message(SEND_ERROR "${target_file} was built as an app bundle")
+    endif()
+    execute_process(COMMAND "${target_file}" OUTPUT_VARIABLE output RESULT_VARIABLE result)
+    if(NOT result EQUAL 0)
+        message(SEND_ERROR "${target_file} failed: ${result}")
+    endif()
+    if(NOT output STREQUAL expected)
+        message(SEND_ERROR "${target_file}: unexpected Info.plist values.\nExpected:\n${expected}\nGot:\n${output}")
+    endif()
+endfunction()
+
+check("$<TARGET_FILE:agent>"
+"identifier=org.kde.ecmtest.agent
+name=ECM & <Test>
+agent=true
+")
+
+check("$<TARGET_FILE:name_fallback>"
+"identifier=org.kde.ecmtest.fallback
+name=fallback-output
+agent=(none)
+")
+
+check("$<TARGET_FILE:no_plist>"
+"identifier=(none)
+name=(none)
+agent=(none)
+")

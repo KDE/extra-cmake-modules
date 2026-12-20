@@ -17,6 +17,9 @@ install(FILES
     ECMCoverageOption.cmake
     ECMCreateQmFromPoFiles.cmake
     ECMDeprecationSettings.cmake
+    ECMEmbedInfoPlist.cmake
+    ECMEmbedInfoPlist.plist.in
+    ECMEmbedInfoPlist.plist.in.license
     ECMEnableSanitizers.cmake
     ECMFeatureSummary.cmake
     ECMFindModuleHelpers.cmake
