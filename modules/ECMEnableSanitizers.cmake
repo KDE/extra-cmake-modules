@@ -83,26 +83,26 @@ cmake_policy(VERSION 3.16)
 macro (check_compiler_version gcc_required_version clang_required_version msvc_required_version)
     if (
         (
-            CMAKE_CXX_COMPILER_ID MATCHES "GNU"
+            COMPILER MATCHES "GNU"
             AND
-            CMAKE_CXX_COMPILER_VERSION VERSION_LESS ${gcc_required_version}
+            COMPILER_VERSION VERSION_LESS ${gcc_required_version}
         )
         OR
         (
-            CMAKE_CXX_COMPILER_ID MATCHES "Clang"
+            COMPILER MATCHES "Clang"
             AND
-            CMAKE_CXX_COMPILER_VERSION VERSION_LESS ${clang_required_version}
+            COMPILER_VERSION VERSION_LESS ${clang_required_version}
         )
         OR
         (
-            CMAKE_CXX_COMPILER_ID MATCHES "MSVC"
+            COMPILER MATCHES "MSVC"
             AND
-            CMAKE_CXX_COMPILER_VERSION VERSION_LESS ${msvc_required_version}
+            COMPILER_VERSION VERSION_LESS ${msvc_required_version}
         )
     )
         # error !
         message(FATAL_ERROR "You ask to enable the sanitizer ${CUR_SANITIZER},
-        but your compiler ${CMAKE_CXX_COMPILER_ID} version ${CMAKE_CXX_COMPILER_VERSION}
+        but your compiler ${COMPILER} version ${COMPILER_VERSION}
         does not support it !
         You should use at least GCC ${gcc_required_version}, Clang ${clang_required_version}
         or MSVC ${msvc_required_version}
@@ -115,13 +115,13 @@ endmacro ()
 macro (enable_sanitizer_flags sanitize_option)
     if (${sanitize_option} MATCHES "address")
         check_compiler_version("4.8" "3.1" "19.28")
-        if (CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
+        if (COMPILER MATCHES "MSVC")
             set(XSAN_COMPILE_FLAGS "-fsanitize=address")
         else()
             set(XSAN_COMPILE_FLAGS "-fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls")
             set(XSAN_LINKER_FLAGS "asan")
         endif()
-        if(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
+        if(COMPILER MATCHES "GNU")
             # fixes "note: variable tracking size limit exceeded with
             # -fvar-tracking-assignments, retrying without" (which is
             # another way of saying "I'll go ahead and compile this
@@ -157,28 +157,59 @@ macro (enable_sanitizer_flags sanitize_option)
 endmacro ()
 
 if (ECM_ENABLE_SANITIZERS)
-    if (CMAKE_CXX_COMPILER_ID MATCHES "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
+
+    if (CMAKE_CXX_COMPILER_ID MATCHES "GNU")
+        set(COMPILER "GNU")
+        set(COMPILER_VERSION ${CMAKE_CXX_COMPILER_VERSION})
+    elseif(CMAKE_C_COMPILER_ID MATCHES "GNU")
+        set(COMPILER "GNU")
+        set(COMPILER_VERSION ${CMAKE_C_COMPILER_VERSION})
+    endif()
+
+    if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        set(COMPILER "Clang")
+        set(COMPILER_VERSION ${CMAKE_CXX_COMPILER_VERSION})
+    elseif(CMAKE_C_COMPILER_ID MATCHES "Clang")
+        set(COMPILER "Clang")
+        set(COMPILER_VERSION ${CMAKE_C_COMPILER_VERSION})
+    endif()
+
+    if (CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
+        set(COMPILER "MSVC")
+        set(COMPILER_VERSION ${CMAKE_CXX_COMPILER_VERSION})
+    elseif(CMAKE_C_COMPILER_ID MATCHES "MSVC")
+        set(COMPILER "MSVC")
+        set(COMPILER_VERSION ${CMAKE_C_COMPILER_VERSION})
+    endif()
+
+
+    if (COMPILER)
         # for each element of the ECM_ENABLE_SANITIZERS list
         foreach ( CUR_SANITIZER ${ECM_ENABLE_SANITIZERS} )
             # lowercase filter
             string(TOLOWER ${CUR_SANITIZER} CUR_SANITIZER)
             # check option and enable appropriate flags
             enable_sanitizer_flags ( ${CUR_SANITIZER} )
-            # TODO: GCC will not link pthread library if enabled ASan
-            if(CMAKE_C_COMPILER_ID MATCHES "Clang")
-              set( CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${XSAN_COMPILE_FLAGS}" )
-            endif()
+            set( CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${XSAN_COMPILE_FLAGS}" )
             set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${XSAN_COMPILE_FLAGS}" )
-            if(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
+            if(COMPILER MATCHES "GNU")
               link_libraries(${XSAN_LINKER_FLAGS})
             endif()
-            if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+            if (COMPILER MATCHES "Clang")
                 string(REPLACE "-Wl,--no-undefined " "" CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ")
                 string(REPLACE "-Wl,--no-undefined " "" CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} ")
             endif ()
         endforeach()
     else()
+        if (CMAKE_CXX_COMPILER_ID)
+            set(COMPILER ${CMAKE_CXX_COMPILER_ID})
+        elseif (CMAKE_C_COMPILER)
+            set(COMPILER ${CMAKE_CXX_COMPILER_ID})
+        else()
+            message(STATUS "Failed to query compiler name")
+        endif()
+
         message(STATUS "Tried to enable sanitizers (-DECM_ENABLE_SANITIZERS=${ECM_ENABLE_SANITIZERS}), \
-but compiler (${CMAKE_CXX_COMPILER_ID}) does not have sanitizer support")
+but compiler (${COMPILER}) does not have sanitizer support")
     endif()
 endif()
